@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+    <!-- === PWA META TAGS PARA iPHONE/iPAD === -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Alamo HVAC">
+    <meta name="theme-color" content="#0a1628">
+    <link rel="apple-touch-icon" href="apple-icon.png">
+    <link rel="manifest" href="manifest.json">
+
+    <title>Alamo HVAC - Control Financiero</title>
+
+    <style>
+        /* ============================
+           VARIABLES Y RESET
+        ============================ */
+        :root {
+            --bg-primary: #0a1628;
+            --bg-secondary: #111d33;
+            --bg-card: rgba(255,255,255,0.06);
+            --blue: #4fc3f7;
+            --blue-dark: #0288d1;
+            --orange: #ff9800;
+            --green: #66bb6a;
+            --red: #ef5350;
+            --yellow: #ffd54f;
+            --purple: #ab47bc;
+            --text: #ffffff;
+            --text-muted: #8899aa;
+            --border: rgba(255,255,255,0.1);
+            --radius: 14px;
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            padding-top: var(--safe-top);
+            padding-bottom: calc(80px + var(--safe-bottom));
+        }
+
+        /* ============================
+           HEADER
+        ============================ */
+        .app-header {
+            background: linear-gradient(135deg, #0d2137 0%, #1a3a5c 100%);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .app-header .logo-container {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .app-header .logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Logo SVG placeholder si no hay imagen */
+        .logo-svg {
+            width: 45px;
+            height: 45px;
+        }
+
+        .app-header .header-info h1 {
+            font-size: 1.15em;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .app-header .header-info h1 .highlight {
+            color: var(--blue);
+        }
+
+        .app-header .header-info p {
+            font-size: 0.72em;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .header-date {
+            margin-left: auto;
+            text-align: right;
+            font-size: 0.75em;
+            color: var(--text-muted);
+        }
+
+        .header-date .day {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--blue);
+            line-height: 1;
+        }
+
+        /* ============================
+           CONTENIDO PRINCIPAL
+        ============================ */
+        .container {
+            padding: 20px 16px;
+            max-width: 768px;
+            margin: 0 auto;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ============================
+           TARJETAS DE RESUMEN
+        ============================ */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .summary-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .summary-card .card-label {
+            font-size: 0.7em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 6px;
+        }
+
+        .summary-card .card-icon {
+            font-size: 1.2em;
+            margin-right: 4px;
+        }
+
+        .summary-card .card-amount {
+            font-size: 1.55em;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .summary-card .card-detail {
+            font-size: 0.72em;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+        .text-blue { color: var(--blue); }
+        .text-orange { color: var(--orange); }
+        .text-yellow { color: var(--yellow); }
+        .text-purple { color: var(--purple); }
+
+        .profit-positive { 
+            background: linear-gradient(135deg, rgba(102,187,106,0.15), rgba(102,187,106,0.05));
+            border-color: rgba(102,187,106,0.3);
+        }
+
+        .profit-negative { 
+            background: linear-gradient(135deg, rgba(239,83,80,0.15), rgba(239,83,80,0.05));
+            border-color: rgba(239,83,80,0.3);
+        }
+
+        /* ============================
+           SECCIONES
+        ============================ */
+        .section-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title .icon {
+            font-size: 1.2em;
+        }
+
+        /* ============================
+           FORMULARIOS
+        ============================ */
+        .form-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-card h3 {
+            font-size: 1em;
+            color: var(--blue);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .form-row.single {
+            grid-template-columns: 1fr;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 0.75em;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            font-size: 0.95em;
+            font-family: inherit;
+            outline: none;
+            transition: border 0.3s;
+            -webkit-appearance: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--blue);
+            background: rgba(79, 195, 247, 0.08);
+        }
+
+        .form-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%234fc3f7' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 35px;
+        }
+
+        .form-group select option {
+            background: #1a2a3a;
+            color: #fff;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        /* ============================
+           BOTONES
+        ============================ */
+        .btn {
+            padding: 13px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #43a047, #66bb6a);
+            color: #fff;
+        }
+
+        .btn-red {
+            background: linear-gradient(135deg, #d32f2f, #ef5350);
+            color: #fff;
+        }
+
+        .btn-blue {
+            background: linear-gradient(135deg, #0277bd, #4fc3f7);
+            color: #fff;
+        }
+
+        .btn-orange {
+            background: linear-gradient(135deg, #e65100, #ff9800);
+            color: #fff;
+        }
+
+        .btn-small {
+            padding: 8px 14px;
+            font-size: 0.78em;
+            border-radius: 8px;
+            width: auto;
+        }
+
+        .btn-delete {
+            background: rgba(239,83,80,0.2);
+            color: var(--red);
+            border: 1px solid rgba(239,83,80,0.3);
+        }
+
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* ============================
+           LISTA DE TRANSACCIONES
+        ============================ */
+        .transaction-list {
+            margin-top: 15px;
+        }
+
+        .transaction-item {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            gap: 12px;
+        }
+
+        .transaction-item .t-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            flex-shrink: 0;
+        }
+
+        .t-icon.income {
+            background: rgba(102,187,106,0.15);
+        }
+
+        .t-icon.expense {
+            background: rgba(239,83,80,0.15);
+        }
+
+        .t-icon.vehicle {
+            background: rgba(255,152,0,0.15);
+        }
+
+        .transaction-item .t-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .transaction-item .t-info .t-category {
+            font-size: 0.9em;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .transaction-item .t-info .t-detail {
+            font-size: 0.73em;
+            color: var(--text-muted);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .transaction-item .t-amount {
+            font-weight: 700;
+            font-size: 1em;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .transaction-item .t-actions {
+            flex-shrink: 0;
+        }
+
+        .transaction-item .t-actions button {
+            background: none;
+            border: none;
+            color: var(--red);
+            font-size: 1.1em;
+            cursor: pointer;
+            padding: 5px;
+            opacity: 0.6;
+        }
+
+        .transaction-item .t-actions button:hover {
+            opacity: 1;
+        }
+
+        /* ============================
+           FILTROS
+        ============================ */
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.8em;
+            font-family: inherit;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: var(--blue);
+            color: #000;
+            font-weight: 600;
+            border-color: var(--blue);
+        }
+
+        /* ============================
+           VEHÍCULOS
+        ============================ */
+        .vehicle-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .vehicle-card .v-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .vehicle-card .v-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(255,152,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+        }
+
+        .vehicle-card .v-name {
+            font-weight: 700;
+            font-size: 1em;
+        }
+
+        .vehicle-card .v-plate {
+            font-size: 0.78em;
+            color: var(--text-muted);
+        }
+
+        .vehicle-card .v-total {
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .vehicle-card .v-total .amount {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: var(--orange);
+        }
+
+        .vehicle-card .v-total .label {
+            font-size: 0.68em;
+            color: var(--text-muted);
+        }
+
+        .vehicle-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .vehicle-stats .stat {
+            background: rgba(255,255,255,0.04);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .vehicle-stats .stat .stat-value {
+            font-size: 1.05em;
+            font-weight: 700;
+        }
+
+        .vehicle-stats .stat .stat-label {
+            font-size: 0.65em;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ============================
+           EMPLEADOS
+        ============================ */
+        .employee-item {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            gap: 12px;
+        }
+
+        .employee-item .e-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9em;
+        }
+
+        .employee-item .e-info {
+            flex: 1;
+        }
+
+        .employee-item .e-name {
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .employee-item .e-role {
+            font-size: 0.75em;
+            color: var(--text-muted);
+        }
+
+        .employee-item .e-salary {
+            font-weight: 700;
+            color: var(--yellow);
+        }
+
+        /* ============================
+           REPORTES
+        ============================ */
+        .chart-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            height: 160px;
+            padding-top: 10px;
+        }
+
+        .bar-chart .bar-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .bar-chart .bar {
+            width: 100%;
+            max-width: 40px;
+            border-radius: 6px 6px 0 0;
+            transition: height 0.5s ease;
+            min-height: 4px;
+        }
+
+        .bar-chart .bar-label {
+            font-size: 0.65em;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .bar-chart .bar-value {
+            font-size: 0.6em;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        /* ============================
+           BARRA DE NAVEGACIÓN INFERIOR
+        ============================ */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 22, 40, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 5px;
+            padding-bottom: calc(8px + var(--safe-bottom));
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.65em;
+            font-family: inherit;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 10px;
+            transition: all 0.3s;
+            min-width: 60px;
+        }
+
+        .nav-item .nav-icon {
+            font-size: 1.9em;
+            line-height: 1;
+        }
+
+        .nav-item.active {
+            color: var(--blue);
+        }
+
+        .nav-item.active .nav-icon {
+            transform: scale(1.1);
+        }
+
+        /* ============================
+           MODAL
+        ============================ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            align-items: flex-end;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 20px 20px 0 0;
+            padding: 25px 20px;
+            padding-bottom: calc(25px + var(--safe-bottom));
+            width: 100%;
+            max-width: 768px;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-handle {
+            width: 40px;
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+
+        .modal h3 {
+            font-size: 1.15em;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* ============================
+           MENSAJE VACÍO
+        ============================ */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .empty-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 0.9em;
+        }
+
+        /* ============================
+           ALERTAS / TOAST
+        ============================ */
+        .toast {
+            position: fixed;
+            top: calc(20px + var(--safe-top));
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: 600;
+            z-index: 3000;
+            transition: transform 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            background: rgba(102,187,106,0.9);
+            color: #fff;
+        }
+
+        .toast.error {
+            background: rgba(239,83,80,0.9);
+            color: #fff;
+        }
+
+        /* ============================
+           EXPORT BTN
+        ============================ */
+        .export-section {
+            margin-top: 20px;
+            display: grid;
+            gap: 10px;
+        }
+
+        /* ============================
+           RESPONSIVE
+        ============================ */
+        @media (max-width: 380px) {
+            .summary-card .card-amount {
+                font-size: 1.3em;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="app-header">
+        <div class="logo-container">
+            <!-- Reemplaza con tu logo: <img src="apple-icon.png" alt="Logo"> -->
+            <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="40" r="18" fill="#FF9800"/>
+                <g fill="#4fc3f7">
+                    <rect x="46" y="10" width="8" height="16" rx="4"/>
+                    <rect x="46" y="54" width="8" height="16" rx="4" />
+                    <rect x="20" y="36" width="16" height="8" rx="4"/>
+                    <rect x="64" y="36" width="16" height="8" rx="4"/>
+                    <rect x="25" y="17" width="8" height="16" rx="4" transform="rotate(-45 29 25)"/>
+                    <rect x="63" y="17" width="8" height="16" rx="4" transform="rotate(45 67 25)"/>
+                    <rect x="25" y="50" width="8" height="16" rx="4" transform="rotate(45 29 58)"/>
+                    <rect x="63" y="50" width="8" height="16" rx="4" transform="rotate(-45 67 58)"/>
+                </g>
+                <text x="50" y="82" text-anchor="middle" font-size="12" font-weight="bold" fill="#333" font-family="Arial">ALAMO</text>
+                <text x="50" y="95" text-anchor="middle" font-size="9" fill="#4fc3f7" font-family="Arial">HVAC</text>
+            </svg>
+        </div>
+        <div class="header-info">
+            <h1>ALAMO <span class="highlight">HVAC</span></h1>
+            <p>Refrigeration Contractor</p>
+        </div>
+        <div class="header-date">
+            <div class="day" id="headerDay"></div>
+            <div id="headerMonth"></div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENIDO ==================== -->
+    <div class="container">
+
+        <!-- ===== PÁGINA: DASHBOARD ===== -->
+        <div class="page active" id="pageDashboard">
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="card-label">💰 Ingresos</div>
+                    <div class="card-amount text-green" id="totalIncome">$0.00</div>
+                    <div class="card-detail" id="incomeCount">0 transacciones</div>
+                </div>
+                <div class="summary-card">
+                    <div class="card-label">📉 Gastos</div>
+                    <div class="card-amount text-red" id="totalExpense">$0.00</div>
+                    <div class="card-detail" id="expenseCount">0 transacciones</div>
+                </div>
+                <div class="summary-card">
+                    <div class="card-label">🚐 Vehículos</div>
+                    <div class="card-amount text-orange" id="totalVehicle">$0.00</div>
+                    <div class="card-detail" id="vehicleCount">0 mantenimientos</div>
+                </div>
+                <div class="summary-card">
+                    <div class="card-label">👥 Nómina</div>
+                    <div class="card-amount text-yellow" id="totalPayroll">$0.00</div>
+                    <div class="card-detail" id="employeeCount">0 empleados</div>
+                </div>
+                <div class="summary-card full-width" id="profitCard">
+                    <div class="card-label">📊 Ganancia / Pérdida Neta</div>
+                    <div class="card-amount text-green" id="netProfit">$0.00</div>
+                    <div class="card-detail" id="profitDetail">Balance del período</div>
+                </div>
+            </div>
+
+            <!-- Filtro de período -->
+            <div class="filter-bar">
+                <button
